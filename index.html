@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4K Camera App</title>
+<link rel="manifest" href="manifest.json">
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #020617;
+    color: white;
+    text-align: center;
+}
+video, img {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 12px;
+    margin-top: 10px;
+}
+button {
+    padding: 12px;
+    width: 90%;
+    margin: 5px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #2563eb;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<h2>📷 4K Camera PWA</h2>
+
+<video id="preview" autoplay playsinline></video>
+
+<button onclick="startCamera()">Open 4K Camera</button>
+<button onclick="capturePhoto()">📸 Capture Photo</button>
+<button onclick="startRecording()">🎥 Start Video</button>
+<button onclick="stopRecording()">⏹ Stop Video</button>
+
+<img id="photo">
+<a id="downloadVideo"></a>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script>
+let stream, mediaRecorder, chunks = [];
+
+async function startCamera() {
+    stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+            width: { ideal: 3840 },
+            height: { ideal: 2160 },
+            facingMode: "environment"
+        },
+        audio: true
+    });
+    document.getElementById("preview").srcObject = stream;
+}
+
+function capturePhoto() {
+    const video = document.getElementById("preview");
+    const canvas = document.getElementById("canvas");
+    canvas.width = 3840;
+    canvas.height = 2160;
+    canvas.getContext("2d").drawImage(video, 0, 0, 3840, 2160);
+    document.getElementById("photo").src = canvas.toDataURL("image/png");
+}
+
+function startRecording() {
+    chunks = [];
+    mediaRecorder = new MediaRecorder(stream, {
+        mimeType: "video/webm; codecs=vp9"
+    });
+    mediaRecorder.ondataavailable = e => chunks.push(e.data);
+    mediaRecorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.getElementById("downloadVideo");
+        a.href = url;
+        a.download = "4k-video.webm";
+        a.innerText = "⬇ Download Video";
+    };
+    mediaRecorder.start();
+}
+
+function stopRecording() {
+    mediaRecorder.stop();
+}
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js');
+}
+</script>
+
+</body>
+</html>
